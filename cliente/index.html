@@ -1,0 +1,215 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Chat de IA de wish</title>
+    <style>
+      :root {
+        /* Variables de color de Gemini - Modo Oscuro */
+        --color-background: #111111; /* Fondo muy oscuro, casi negro */
+        --color-surface: #1e1e1e; /* Color de las cajas y superficies (prompt/log) */
+        --color-text-primary: #e8eaed; /* Texto claro */
+        --color-text-secondary: #a7a7a7; /* Texto secundario, placeholders */
+        --color-blue-accent: #89b4f8; /* Azul claro para acentos y botones (similar al color de enlace en DM) */
+        --color-border: #3c4043; /* Borde gris oscuro */
+      }
+      
+      body {
+        font-family: 'Google Sans', Arial, sans-serif;
+        background-color: var(--color-background);
+        color: var(--color-text-primary);
+        display: flex;
+
+        flex-direction: column;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        position: relative;
+      }
+      
+      h1 {
+        font-size: 24px;
+        font-weight: 500;
+        color: var(--color-blue-accent); /* Título en color azul claro */
+        margin-top: 20px;
+      }
+      
+      /* Contenedor principal de la conversación */
+      #log {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 800px;
+        padding: 20px;
+        overflow-y: auto;
+        box-sizing: border-box;
+        margin-bottom: 110px;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+      
+      /* Estilo de respuesta de Gemini dentro del #log */
+      .gemini-response {
+          background-color: var(--color-surface); /* Fondo de la caja de respuesta */
+          padding: 15px;
+          border-radius: 12px;
+          margin-bottom: 20px;
+          border: 1px solid var(--color-border);
+      }
+      .log-line {
+          background: linear-gradient(135deg,#2b2b2b,#1f1f1f);
+          color: var(--color-text-primary);
+          padding: 12px 16px;
+          border-radius: 16px;
+          margin: 10px 0 20px 0;
+          border: 1px solid rgba(255,255,255,0.03);
+          align-self: flex-start;
+          max-width: 80%;
+        }
+      .user-message {
+          /* Lighter bubble and right-aligned text */
+          background: linear-gradient(135deg,#3b3f44,#2f3336);
+          color: var(--color-text-primary);
+          padding: 12px 16px;
+          border-radius: 16px;
+          margin: 10px 0 20px 0;
+          border: 1px solid rgba(255,255,255,0.05);
+          align-self: flex-end;
+          text-align: right;
+          max-width: 80%;
+        }
+      .assistant-message {
+        /* Assistant bubble: left-aligned with subtle surface background */
+        background: linear-gradient(135deg,#26292b,#1f2223);
+        color: var(--color-text-primary);
+        padding: 12px 16px;
+        border-radius: 16px;
+        margin: 10px 0 20px 0;
+        border: 1px solid rgba(255,255,255,0.03);
+        align-self: flex-start;
+        text-align: left;
+        max-width: 80%;
+      }
+
+      /* Contenedor que simula la caja de entrada fija en la parte inferior */
+      .input-footer-container {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        padding: 15px 0 20px 0;
+        /* Fondo con gradiente para simular el borde suave superior en modo oscuro */
+        background: linear-gradient(to top, var(--color-background) 80%, rgba(17, 17, 17, 0.7) 100%); 
+        box-sizing: border-box;
+      }
+
+      /* Contenedor del prompt y botón */
+      .prompt-box-wrapper {
+        width: 100%;
+        max-width: 700px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); /* Sombra más fuerte en modo oscuro */
+        border-radius: 25px;
+        border: 1px solid var(--color-border);
+        background-color: var(--color-surface); /* El fondo de la caja es la superficie */
+      }
+      
+      #prompt {
+        width: 100%;
+        height: 50px;
+        padding: 15px 60px 15px 20px;
+        border: none;
+        border-radius: 25px;
+        resize: none;
+        font-size: 16px;
+        box-sizing: border-box;
+        overflow-y: hidden;
+        transition: height 0.2s;
+        background-color: var(--color-surface);
+        color: var(--color-text-primary);
+      }
+      
+      #prompt::placeholder {
+          color: var(--color-text-secondary); /* Placeholder en gris más suave */
+      }
+
+      #prompt:focus {
+        outline: none;
+      }
+      
+      #sendBtn {
+        position: absolute;
+        right: 10px;
+        background-color: transparent;
+        color: var(--color-blue-accent); /* Botón azul claro */
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 24px;
+        transition: background-color 0.2s;
+        z-index: 10;
+        padding: 0;
+      }
+      
+      #sendBtn:hover {
+        background-color: rgba(137, 180, 248, 0.1); /* Hover suave con el color azul claro */
+      }
+      
+      /* Ícono de flecha simulado */
+      #sendBtn::after {
+          content: '➤'; 
+          transform: rotate(-45deg) translateY(-2px);
+          display: block;
+      }
+      
+    </style>
+  </head>
+  <body>
+    <h1>Chat de IA de wish</h1>
+
+    <div id="log">
+        <div class="gemini-response">
+            ¿En qué puedo ayudarte hoy?
+        </div>
+    </div>
+
+    <div class="input-footer-container">
+        <div class="prompt-box-wrapper">
+            <textarea id="prompt" rows="1" cols="60" placeholder="Escribe tu mensaje..." oninput="autoExpand(this)"></textarea>
+            
+            <button id="sendBtn"></button>
+        </div>
+    </div>
+
+    <script src="renderer.js"></script>
+
+    <script>
+        function autoExpand(textarea) {
+            textarea.style.height = 'auto';
+            const maxHeight = 200; 
+            if (textarea.scrollHeight > maxHeight) {
+                textarea.style.height = maxHeight + 'px';
+                textarea.style.overflowY = 'auto';
+            } else {
+                textarea.style.height = textarea.scrollHeight + 'px';
+                textarea.style.overflowY = 'hidden';
+            }
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            const prompt = document.getElementById('prompt');
+            prompt.setAttribute('rows', '1');
+            autoExpand(prompt);
+        });
+    </script>
+  </body>
+</html>
